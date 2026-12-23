@@ -352,7 +352,8 @@
 
   .ev h2.t-mehndi { font-family: "Great Vibes", "Brush Script MT", cursive; font-weight: 400; font-size: clamp(3.8rem, 19vw, 5.8rem); line-height: 1.1; color: #1fa86a; text-shadow: 0 0 22px #6fd19a55; }
   .anim .scene.in .t-mehndi .ch { animation: inMeh .9s ease both; animation-delay: calc(var(--n) * .16s + .6s); }
-  @keyframes inMeh { 0% { opacity: 0; transform: translateX(-18px) rotate(-10deg) scale(.8); filter: blur(5px); } 100% { opacity: 1; transform: none; filter: blur(0); } }
+  /* No filter here: a blur left on each script letter (fill: both) clips its swashes and flickers on mobile while scrolling */
+  @keyframes inMeh { 0% { opacity: 0; transform: translateX(-18px) rotate(-10deg) scale(.8); } 100% { opacity: 1; transform: none; } }
 
   .ev h2.t-rings { font-family: "Cormorant Garamond", "Bodoni Moda", serif; font-style: italic; font-weight: 500; font-size: clamp(2.6rem, 12vw, 3.9rem); line-height: 1.05; color: #2f5fd0; text-shadow: 0 0 24px #a9bbff77; }
   .anim .t-rings[data-r] { letter-spacing: .35em; transition: opacity .8s ease, transform .9s cubic-bezier(.2,.7,.2,1), letter-spacing 2.4s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--i, 0) * 110ms); }
@@ -455,6 +456,27 @@
   @media (max-height: 700px) {
     .motif { width: 8.5rem; margin-bottom: .8rem; }
     .dayflag { top: 1rem; }
+  }
+
+  /* Short screens: fit each celebration on one screen, so nothing spills past the snap point */
+  @media (max-height: 860px) {
+    .ev .inner { padding-block: 2.9rem 1.4rem; }
+    .ev .motif { margin-bottom: .5rem; }
+    .ev .art { max-height: min(16rem, 25svh); }
+    .ev .eyebrow { margin-bottom: .4rem; }
+    .ev h2[data-split] { line-height: 1; }
+    .ev h2.t-sangeet, .ev h2.t-mehndi { font-size: min(clamp(3.8rem, 19vw, 5.8rem), 9svh); }
+    .ev h2.t-haldi { font-size: min(clamp(3.6rem, 18vw, 5.4rem), 8.6svh); }
+    .ev h2.t-rings { font-size: min(clamp(2.6rem, 12vw, 3.9rem), 6.2svh); }
+    .ev .deva { font-size: 1.25rem; margin-bottom: .45rem; }
+    .ev .desc { font-size: .94rem; line-height: 1.45; margin-bottom: .7rem; }
+    .ev .meta { font-size: .8rem; padding: .4rem 1rem; }
+    .ev .venue { margin-top: .7rem; padding: .55rem 1rem .65rem; }
+    .ev .va { font-size: .78rem; line-height: 1.4; }
+  }
+  @media (max-height: 700px) {
+    .ev .eyebrow { display: none; }
+    .ev .art { max-height: 21svh; }
   }
 
   /* Countdown and calendar */
@@ -660,7 +682,7 @@
     <p class="eyebrow" data-r style="--i:1">Celebration 2 of 6</p>
     <h2 class="t-sangeet" data-split data-r style="--i:2">Sangeet Sandhya</h2>
     <p class="deva" data-r style="--i:3">संगीत संध्या</p>
-    <p class="desc" data-r style="--i:4">An evening of songs, dance and laughter as both families come together on the floor.</p>
+    <p class="desc" data-r style="--i:4">An evening of songs, dance and laughter as the groom&rsquo;s family celebrates together on the floor.</p>
     <p class="meta" data-r style="--i:5">Sunday, 17 January 2027 , 07:00 pm Onwards</p>
     <div class="venue" data-r style="--i:6">
       <span class="vt">Venue</span>
@@ -1082,6 +1104,24 @@
       sc.appendChild(b);
     });
 
+
+    // Fit each celebration on one screen. The CSS above handles most phones; on very short
+    // screens, scale the card down slightly (never below 85%) instead of letting it overflow.
+    // Re-fit only when the width changes, not when the mobile toolbar hides or shows mid-scroll.
+    var fitW = 0;
+    function fitScenes(force) {
+      if (!force && window.innerWidth === fitW) return;
+      fitW = window.innerWidth;
+      var vh = window.innerHeight;
+      $$(".scene.ev .inner").forEach(function (inn) {
+        inn.style.zoom = "";
+        var h = inn.offsetHeight;
+        if (h > vh) inn.style.zoom = Math.max(0.85, vh / h).toFixed(3);
+      });
+    }
+    fitScenes(true);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitScenes(true); });
+    window.addEventListener("resize", function () { fitScenes(false); });
 
     if ("IntersectionObserver" in window) {
       var reveal = new IntersectionObserver(function (es) {
